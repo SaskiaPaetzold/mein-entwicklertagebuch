@@ -1,0 +1,38 @@
+name: Tagebuch-Check
+
+# Prüft bei jedem Push und Pull Request, ob das Tagebuch vollständig ist:
+# README.md vorhanden, tag1.md bis tag7.md vorhanden, jede mit den drei Abschnitten.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dateien und Abschnitte prüfen
+        run: |
+          fehler=0
+
+          if [ ! -f README.md ]; then
+            echo "::error::README.md fehlt"
+            fehler=1
+          fi
+
+          for n in 1 2 3 4 5 6 7; do
+            datei="tag$n.md"
+            if [ ! -f "$datei" ]; then
+              echo "::error::$datei fehlt"
+              fehler=1
+              continue
+            fi
+            ok=1
+            grep -Eq '^## Was .*gelernt\?' "$datei" || { echo "::error file=$datei::Abschnitt 'Was gelernt?' fehlt"; ok=0; }
+            grep -Eq '^## Welches Problem' "$datei" || { echo "::error file=$datei::Abschnitt 'Welches Problem?' fehlt"; ok=0; }
+            grep -Eq '^## Wie .*gelöst\?' "$datei" || { echo "::error file=$datei::Abschnitt 'Wie gelöst?' fehlt"; ok=0; }
+            if [ $ok = 1 ]; then echo "$datei: ok"; else fehler=1; fi
+          done
+
+          exit $fehler
